@@ -58,7 +58,7 @@ describe('board', () => {
     expect(data.tasks[1].name).toBe('<script>alert(1)</script>')
     expect(html).not.toContain('<script>alert(1)')
     expect(html).toContain('\\u003cscript>alert(1)\\u003c/script>')
-    expect(html).toContain('not a bill')
+    expect(html).toContain('不是账单')
     expect(html).toContain('id="card"')
     expect(html.split('id="pt-logo"').length).toBe(2)
     expect(html).toContain('href="#pt-logo"')
@@ -66,7 +66,7 @@ describe('board', () => {
     expect(html).toContain('id="c-time"')
     expect(html).not.toContain('innerHTML')
     expect(html).toContain('id="theme"')
-    expect(html).toContain('<html lang="en" data-theme="dark">')
+    expect(html).toContain('<html lang="zh-CN" data-theme="dark">')
     expect(html).toContain(':root[data-theme=light]{')
     expect(html).toContain(':root[data-theme=system]{')
   })
@@ -74,7 +74,7 @@ describe('board', () => {
   test('an empty board still loads and says there are no sessions yet', () => {
     const html = boardHtml([], Date.UTC(2026, 9, 15, 12, 0))
     expect(dataOf(html).tasks).toEqual([])
-    expect(html).toContain('No sessions yet')
+    expect(html).toContain('还没有会话')
   })
 })
 
@@ -194,7 +194,7 @@ describe('metrics', () => {
     expect(md).toContain('| Cost | $3.10 · last turn $0.42 · ⌀ $0.52 / turn |')
     expect(md).toContain('| Agent time | 26m 0s · ⌀ 4m 20s / turn |')
     expect(md).toContain('| Tokens | 1.2M (input 5k, output 85k, cache read 1.1M, cache write 10k) |')
-    expect(md).toContain('| Tests | 14 passed |')
+    expect(md).toContain('| Tests | 14 项通过 |')
   })
 
   test('the CSV keeps one row per task and replaces it on every turn', () => {

@@ -186,7 +186,7 @@ const APP = `(function () {
   var D = JSON.parse(document.getElementById('board-data').textContent)
   var tasks = D.tasks, now = D.now, DAY = 86400000, NS = 'http://www.w3.org/2000/svg'
   var state = { project: '', metric: 'time', q: '', period: 30, hidden: {} }
-  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  var MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
   var PALETTE = ${JSON.stringify(PALETTE)}
   // Each KPI its own colour pair, apart from the project colours: the line runs from one to the other.
   var KPI = [['sessions', '#4cc3ff', '#7c8cff'], ['time', '#2fd4c0', '#5fe08a'], ['cost', '#ffd166', '#ff8a3d'], ['tokens', '#ff6fb5', '#b26bff']]
@@ -197,18 +197,17 @@ const APP = `(function () {
   function dayKey(ms) { var d = new Date(ms); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) }
   // claude-opus-5-5 reads as Opus 5.5; a trailing date in the id is dropped.
   function modelName(m) { var p = m.replace(/^claude-/, '').split('-'); return p[0] ? p[0][0].toUpperCase() + p[0].slice(1) + (p.length > 1 ? '\\u00a0' + p.slice(1).filter(function (x) { return x.length < 3 }).join('.') : '') : '' }
-  function shortDate(key) { return MONTHS[+key.slice(5, 7) - 1] + ' ' + +key.slice(8, 10) }
+  function shortDate(key) { return MONTHS[+key.slice(5, 7) - 1] + +key.slice(8, 10) + '日' }
   function dur(min) { return min < 60 ? min + 'm' : Math.floor(min / 60) + 'h ' + (min % 60) + 'm' }
   function time(ms) { var s = Math.round(ms / 1000); return s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + 'm ' + (s % 60) + 's' : dur(Math.round(s / 60)) }
   function tok(n) { return n < 1000 ? String(Math.round(n)) : n < 1e6 ? +(n / 1e3).toFixed(1) + 'k' : +(n / 1e6).toFixed(1) + 'M' }
   function money(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
-  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's') }
   function add(a, b) { return a + b }
   var METRICS = {
-    sessions: { label: 'Sessions', pick: function () { return 1 }, fmt: String },
-    time: { label: 'Agent time', pick: function (t) { return t.agentMinutes * 60000 }, fmt: time },
-    cost: { label: 'Cost', pick: function (t) { return t.cost }, fmt: money },
-    tokens: { label: 'Tokens', pick: function (t) { return t.tokens }, fmt: tok }
+    sessions: { label: '会话', pick: function () { return 1 }, fmt: String },
+    time: { label: '耗时', pick: function (t) { return t.agentMinutes * 60000 }, fmt: time },
+    cost: { label: '费用', pick: function (t) { return t.cost }, fmt: money },
+    tokens: { label: 'Token', pick: function (t) { return t.tokens }, fmt: tok }
   }
   function total(list, pick) { return list.map(pick).reduce(add, 0) }
   function latest(name) { return tasks.filter(function (t) { return t.project === name }).reduce(function (m, t) { return t.started > m ? t.started : m }, '') }
@@ -250,7 +249,7 @@ const APP = `(function () {
 
   function sidebar() {
     var nav = byId('projects'); nav.textContent = ''
-    ;[['', 'All projects', tasks.length]].concat(names.map(function (n) { return [n, n, tasks.filter(function (t) { return t.project === n }).length] })).forEach(function (p) {
+    ;[['', '全部项目', tasks.length]].concat(names.map(function (n) { return [n, n, tasks.filter(function (t) { return t.project === n }).length] })).forEach(function (p) {
       var b = h('button', 'nav-item' + (state.project === p[0] ? ' on' : '')); b.type = 'button'; b.title = p[1]
       if (p[0]) { var d = h('span', 'dot'); d.style.setProperty('--c', colorOf(p[0])); b.append(d) }
       b.append(h('span', 'name', p[1]), h('span', 'n', String(p[2])))
@@ -260,10 +259,10 @@ const APP = `(function () {
   }
 
   function header() {
-    var list = scope(), name = state.project || 'All projects', f = first(list)
+    var list = scope(), name = state.project || '全部项目', f = first(list)
     byId('crumb').textContent = name
     byId('title').textContent = name
-    byId('subtitle').textContent = plural(list.length, 'session') + (f ? ' since ' + shortDate(f.slice(0, 10)) + ', ' + f.slice(0, 4) : '')
+    byId('subtitle').textContent = list.length + ' 个会话' + (f ? '，自 ' + f.slice(0, 10) : '')
   }
 
   function sparkline(values, i, k) {
@@ -288,7 +287,7 @@ const APP = `(function () {
       var M = METRICS[k[0]], v = total(cur, M.pick), p = total(prev, M.pick)
       var card = h('div', 'card kpi'), value = h('div', 'kpi-value num', M.fmt(v)); card.style.setProperty('--k', k[2])
       if (p > 0) { var pct = Math.round((v - p) / p * 100); value.append(h('span', 'delta ' + (pct >= 0 ? 'up' : 'down'), (pct >= 0 ? '↑' : '↓') + Math.abs(pct) + '%')) }
-      var note = !state.period ? 'all time' : p > 0 ? 'vs previous ' + n + ' days' : 'last ' + n + ' days'
+      var note = !state.period ? '全部时间' : p > 0 ? '较前 ' + n + ' 天' : '近 ' + n + ' 天'
       card.append(h('div', 'kpi-label', M.label), value, h('div', 'kpi-note', note), sparkline(perDay(list, keys, M.pick), i, k))
       wrap.append(card)
     })
@@ -302,7 +301,7 @@ const APP = `(function () {
     var shown = names.filter(function (p) { return (!state.project || p === state.project) && list.some(function (t) { return t.project === p }) })
     var projects = shown.filter(function (p) { return !state.hidden[p] })
     var cur = inDays(list, keys).filter(function (t) { return !state.hidden[t.project] })
-    byId('chart-sub').textContent = M.label + (state.period ? ', last ' + n + ' days' : ', all time')
+    byId('chart-sub').textContent = M.label + (state.period ? ' · 近 ' + n + ' 天' : ' · 全部时间')
     byId('chart-total').textContent = M.fmt(total(cur, M.pick))
     legend(shown)
     var x = function (i) { return n > 1 ? i * W / (n - 1) : W / 2 }
@@ -313,7 +312,7 @@ const APP = `(function () {
     var layers = raw
     var totals = keys.map(function (_, i) { return layers.reduce(function (a, r) { return a + r[i] }, 0) })
     var max = Math.max.apply(null, totals.concat([0]))
-    if (max <= 0) { svg('text', { x: W / 2, y: (top + base) / 2, 'text-anchor': 'middle', 'class': 'empty-chart' }, box).textContent = 'No sessions in this period'; return }
+    if (max <= 0) { svg('text', { x: W / 2, y: (top + base) / 2, 'text-anchor': 'middle', 'class': 'empty-chart' }, box).textContent = '这段时间没有会话'; return }
     var y = function (v) { return base - v / max * (base - top) }, acc = keys.map(function () { return 0 }), shapes = []
     layers.forEach(function (r, li) {
       var lower = acc, upper = acc.map(function (a, i) { return a + r[i] }), c = colorOf(projects[li]); acc = upper
@@ -352,8 +351,8 @@ const APP = `(function () {
   }
 
   function pill(text) {
-    var kind = /passed/.test(text) ? 'ok' : /failed/.test(text) ? 'bad' : /stale/.test(text) ? 'warn' : ''
-    var p = h('span', 'pill ' + kind); p.append(h('i'), document.createTextNode(text || 'not run')); return p
+    var kind = /通过|passed/.test(text) ? 'ok' : /失败|failed/.test(text) ? 'bad' : /已过期|stale/.test(text) ? 'warn' : ''
+    var p = h('span', 'pill ' + kind); p.append(h('i'), document.createTextNode(text || '未运行')); return p
   }
 
   function table() {
@@ -362,15 +361,15 @@ const APP = `(function () {
       .sort(function (a, b) { return b.started.localeCompare(a.started) })
     byId('count').textContent = String(list.length)
     if (!list.length) {
-      var tr = h('tr'), td = h('td', 'empty', q ? 'No session matches.' : tasks.length ? 'No sessions in this period.' : 'No sessions yet. The band records a session after its first turn.')
+      var tr = h('tr'), td = h('td', 'empty', q ? '没有匹配的会话。' : tasks.length ? '这段时间没有会话。' : '还没有会话。首轮对话后 band 才会记录。')
       td.colSpan = 6; tr.append(td); body.append(tr); return
     }
     var max = Math.max.apply(null, list.map(function (t) { return t.agentMinutes })) || 1
     list.forEach(function (t) {
-      var tr = h('tr'), name = h('td', 'name'), task = h('div', 'task', t.name || 'Untitled session'), bar = h('div', 'bar'), tests = h('td')
+      var tr = h('tr'), name = h('td', 'name'), task = h('div', 'task', t.name || '未命名会话'), bar = h('div', 'bar'), tests = h('td')
       task.title = t.name; bar.style.setProperty('--c', colorOf(t.project)); bar.style.width = Math.max(4, t.agentMinutes / max * 100) + '%'
       name.append(task, h('div', 'sub', (state.project ? '' : t.project + ' · ') + shortDate(t.started.slice(0, 10)) + ', ' + t.started.slice(11) + (t.model ? ' · ' + modelName(t.model) : '')), bar)
-      // An imported session has no test record: a dash, not "not run".
+      // An imported session has no test record: a dash, not "未运行".
       tests.append(t.tests || t.level !== 'import' ? pill(t.tests) : h('span', 'sub', '–'))
       tr.append(name, h('td', 'r num', time(t.agentMinutes * 60000)), h('td', 'r num', money(t.cost)), h('td', 'r num', tok(t.tokens)), h('td', 'r num', String(t.turns)), tests)
       body.append(tr)
@@ -404,31 +403,31 @@ const APP = `(function () {
     cells.forEach(function (c) { if (c.a > .6) svg('path', { d: hex(c.cx, c.cy, r), fill: heatColor(c.a), filter: 'url(#hglow)', 'class': 'glow-cell' }, s) })
     cells.forEach(function (c) {
       var p = svg('path', c.v ? { d: hex(c.cx, c.cy, r - 2), fill: heatColor(c.a) } : { d: hex(c.cx, c.cy, r - 2), 'class': 'cell-empty' }, s)
-      svg('title', {}, p).textContent = shortDate(c.k) + ': ' + (c.v ? time(c.v) : 'no session')
+      svg('title', {}, p).textContent = shortDate(c.k) + '：' + (c.v ? time(c.v) : '无会话')
     })
-    ;['Mon', 'Wed', 'Fri'].forEach(function (d, i) { svg('text', { x: 0, y: top + (1 + 2 * i) * r * 1.5 + 4, 'class': 'day' }, s).textContent = d })
+    ;['周一', '周三', '周五'].forEach(function (d, i) { svg('text', { x: 0, y: top + (1 + 2 * i) * r * 1.5 + 4, 'class': 'day' }, s).textContent = d })
     // Legend: the ramp from less to more, under the right edge.
     var right = left + cols * w + w / 2, ly = top + 6 * r * 1.5 + r + 20
     var end = right - 40
-    svg('text', { x: end - 4 * 15 - 14, y: ly + 4, 'text-anchor': 'end', 'class': 'day' }, s).textContent = 'Less'
+    svg('text', { x: end - 4 * 15 - 14, y: ly + 4, 'text-anchor': 'end', 'class': 'day' }, s).textContent = '少'
     ;[.1, .3, .55, .8, 1].forEach(function (a, i) { svg('path', { d: hex(end - (4 - i) * 15, ly, 6.5), fill: heatColor(a) }, s) })
-    svg('text', { x: right, y: ly + 4, 'text-anchor': 'end', 'class': 'day' }, s).textContent = 'More'
+    svg('text', { x: right, y: ly + 4, 'text-anchor': 'end', 'class': 'day' }, s).textContent = '多'
     s.setAttribute('viewBox', '0 0 ' + Math.ceil(right + 2) + ' ' + Math.ceil(ly + 10))
     // Two heroes from the same twelve weeks: on how many days agents worked, and the run of days up to today.
     var active = vals.filter(function (v) { return v > 0 }).length, run = 0, longest = 0, streak = 0
     vals.forEach(function (v) { run = v > 0 ? run + 1 : 0; longest = Math.max(longest, run) })
     for (var j = vals[83] > 0 ? 83 : 82; j >= 0 && vals[j] > 0; j--) streak++
     byId('h-active').textContent = String(active)
-    var share = byId('h-active-sub'); share.textContent = ''; share.append(h('b', '', Math.round(active / 84 * 100) + '%'), document.createTextNode('of the last 84 days'))
-    byId('h-streak').textContent = plural(streak, 'day')
-    byId('h-streak-sub').textContent = 'longest ' + plural(longest, 'day')
+    var share = byId('h-active-sub'); share.textContent = ''; share.append(document.createTextNode('近 84 天中 '), h('b', '', Math.round(active / 84 * 100) + '%'), document.createTextNode(' 有会话'))
+    byId('h-streak').textContent = streak + ' 天'
+    byId('h-streak-sub').textContent = '最长 ' + longest + ' 天'
     var cur = inDays(list, days(span())), byDay = {}, best = null
     cur.forEach(function (t) { var k = t.started.slice(0, 10); byDay[k] = (byDay[k] || 0) + t.agentMinutes; if (!best || t.agentMinutes > best.agentMinutes) best = t })
     var busiest = Object.keys(byDay).sort(function (a, b) { return byDay[b] - byDay[a] })[0], facts = byId('facts'); facts.textContent = ''
-    ;[['Busiest day', busiest ? shortDate(busiest) + ' · ' + time(byDay[busiest] * 60000) : '–'],
-      ['Longest session', best ? time(best.agentMinutes * 60000) : '–'],
-      ['Average per session', cur.length ? time(total(cur, METRICS.time.pick) / cur.length) : '–'],
-      ['Average cost per session', cur.length ? money(total(cur, METRICS.cost.pick) / cur.length) : '–']].forEach(function (f) {
+    ;[['最忙的一天', busiest ? shortDate(busiest) + ' · ' + time(byDay[busiest] * 60000) : '–'],
+      ['最长会话', best ? time(best.agentMinutes * 60000) : '–'],
+      ['平均每次会话', cur.length ? time(total(cur, METRICS.time.pick) / cur.length) : '–'],
+      ['平均每次会话费用', cur.length ? money(total(cur, METRICS.cost.pick) / cur.length) : '–']].forEach(function (f) {
       var r = h('div', 'fact'); r.append(h('span', '', f[0]), h('span', 'num', f[1])); facts.append(r)
     })
   }
@@ -437,7 +436,7 @@ const APP = `(function () {
   function card() {
     var list = scope(), n = span(), keys = days(n), cur = inDays(list, keys).filter(function (t) { return !state.hidden[t.project] })
     var projects = names.filter(function (p) { return cur.some(function (t) { return t.project === p }) })
-    byId('c-scope').textContent = (state.project || plural(projects.length, 'project')) + ' · ' + (state.period ? 'last ' + n + ' days' : 'all time')
+    byId('c-scope').textContent = (state.project || projects.length + ' 个项目') + ' · ' + (state.period ? '近 ' + n + ' 天' : '全部时间')
     byId('c-time').textContent = time(total(cur, METRICS.time.pick))
     byId('c-cost').textContent = money(total(cur, METRICS.cost.pick))
     byId('c-tokens').textContent = tok(total(cur, METRICS.tokens.pick))
@@ -483,13 +482,13 @@ const APP = `(function () {
   byId('share-close').addEventListener('click', function () { byId('share-dialog').close() })
   byId('save-png').addEventListener('click', savePng)
   byId('save-svg').addEventListener('click', saveSvg)
-  var THEMES = ['dark', 'light', 'system']
+  var THEMES = ['dark', 'light', 'system'], THEME_NAMES = { dark: '深色', light: '浅色', system: '跟随系统' }
   function applyTheme(choice) {
     document.documentElement.setAttribute('data-theme', choice)
     var b = byId('theme'), next = THEMES[(THEMES.indexOf(choice) + 1) % THEMES.length]
     b.setAttribute('data-choice', choice)
-    b.setAttribute('aria-label', 'Theme: ' + choice + ', switch to ' + next)
-    b.title = 'Theme: ' + choice
+    b.setAttribute('aria-label', '主题：' + THEME_NAMES[choice] + '，切换到 ' + THEME_NAMES[next])
+    b.title = '主题：' + THEME_NAMES[choice]
   }
   var saved = 'dark'
   try { saved = localStorage.getItem('ponytail-board-theme') || 'dark' } catch (e) {}
@@ -516,15 +515,15 @@ const CARD = `<svg id="card" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120
 <use href="#pt-logo" x="72" y="62" width="48" height="55"/>
 <text x="134" y="98" font-family="${MONO}" font-size="28" font-weight="600" fill="#f3f2ee">ponytail</text>
 <text id="c-scope" x="1128" y="98" text-anchor="end" font-size="20" fill="#8d8b84"></text>
-<text x="72" y="196" font-size="22" fill="#8d8b84">Agent time</text><text id="c-time" x="66" y="292" font-family="${MONO}" font-size="104" font-weight="600" letter-spacing="-5" fill="#f3f2ee"></text>
-${cardStat(172, 'Cost', 'c-cost')}${cardStat(228, 'Tokens', 'c-tokens')}${cardStat(284, 'Sessions', 'c-sessions')}
-<text x="72" y="621" font-family="${MONO}" font-size="15" fill="#5e5c55">measured in Claude Code</text><text x="1128" y="621" text-anchor="end" font-family="${MONO}" font-size="15" fill="#5fe08a">ponytail.dev</text></svg>`
+<text x="72" y="196" font-size="22" fill="#8d8b84">耗时</text><text id="c-time" x="66" y="292" font-family="${MONO}" font-size="104" font-weight="600" letter-spacing="-5" fill="#f3f2ee"></text>
+${cardStat(172, '费用', 'c-cost')}${cardStat(228, 'Token', 'c-tokens')}${cardStat(284, '会话', 'c-sessions')}
+<text x="72" y="621" font-family="${MONO}" font-size="15" fill="#5e5c55">在 Claude Code 中测得</text><text x="1128" y="621" text-anchor="end" font-family="${MONO}" font-size="15" fill="#5fe08a">ponytail.dev</text></svg>`
 
 // JSON inside a script block: "<" is escaped so no name can close the block.
 const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
 
 // Dark, light, system: CSS shows the icon of the current choice.
-const THEME_BUTTON = '<button type="button" class="theme" id="theme" data-choice="dark" aria-label="Theme: dark" title="Theme: dark"><svg class="i-system" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><svg class="i-light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>'
+const THEME_BUTTON = '<button type="button" class="theme" id="theme" data-choice="dark" aria-label="主题：深色" title="主题：深色"><svg class="i-system" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><svg class="i-light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>'
 
 // The tab icon: the same face, centred on a square canvas.
 const FAVICON = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-78 0 1241 1241"><g fill="#1d1c1a">${LOGO_PATHS}</g></svg>`)}`
@@ -534,27 +533,27 @@ const SEARCH_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
 export function boardHtml(tasks: Task[], now: number): string {
   const seg = (attr: string, items: [string, string][], on: string) =>
     items.map(([value, label]) => `<button type="button" data-${attr}="${value}"${value === on ? ' class="on"' : ''}>${label}</button>`).join('')
-  return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ponytail board</title><link rel="icon" href="${FAVICON}"><style>${CSS}</style></head>
+  return `<!doctype html><html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ponytail 看板</title><link rel="icon" href="${FAVICON}"><style>${CSS}</style></head>
 <body><svg class="sprite" aria-hidden="true" focusable="false"><symbol id="pt-logo" viewBox="${LOGO_VIEWBOX}"><g fill="#1d1c1a">${LOGO_PATHS}</g></symbol></svg>
 <div class="app">
-<aside class="side"><div class="brand"><span class="logo"><svg viewBox="${LOGO_VIEWBOX}" aria-hidden="true"><use href="#pt-logo"/></svg></span>ponytail</div><div class="side-label">Projects</div><nav id="projects"></nav><div class="side-foot"><div class="foot-text">Local board<br>${esc(day(now))}</div><span class="foot-sep"></span>${THEME_BUTTON}</div></aside>
+<aside class="side"><div class="brand"><span class="logo"><svg viewBox="${LOGO_VIEWBOX}" aria-hidden="true"><use href="#pt-logo"/></svg></span>ponytail</div><div class="side-label">项目</div><nav id="projects"></nav><div class="side-foot"><div class="foot-text">本机看板<br>${esc(day(now))}</div><span class="foot-sep"></span>${THEME_BUTTON}</div></aside>
 <main>
-<div class="top"><div><div class="crumb">Board / <b id="crumb"></b></div><h1 id="title"></h1><p id="subtitle"></p></div>
-<div class="actions"><div class="seg" role="group" aria-label="Period">${seg('period', [['7', '7d'], ['30', '30d'], ['90', '90d'], ['0', 'All']], '30')}</div><button type="button" class="btn" id="share">Share card</button></div></div>
+<div class="top"><div><div class="crumb">看板 / <b id="crumb"></b></div><h1 id="title"></h1><p id="subtitle"></p></div>
+<div class="actions"><div class="seg" role="group" aria-label="时间范围">${seg('period', [['7', '7 天'], ['30', '30 天'], ['90', '90 天'], ['0', '全部']], '30')}</div><button type="button" class="btn" id="share">分享卡片</button></div></div>
 <section class="kpis" id="kpis"></section>
 <section class="card chart-card"><div class="chart-head"><div><div class="label" id="chart-sub"></div><div class="big num" id="chart-total"></div></div>
-<div class="seg" role="group" aria-label="Metric">${seg('metric', [['time', 'Agent time'], ['cost', 'Cost'], ['tokens', 'Tokens']], 'time')}</div></div>
-<div class="chart-wrap"><svg id="stream" role="img" aria-label="Per project and day"></svg><div class="tip" id="tip" hidden></div></div><div class="legend" id="legend"></div></section>
+<div class="seg" role="group" aria-label="统计指标">${seg('metric', [['time', '耗时'], ['cost', '费用'], ['tokens', 'Token']], 'time')}</div></div>
+<div class="chart-wrap"><svg id="stream" role="img" aria-label="按项目与日期的统计"></svg><div class="tip" id="tip" hidden></div></div><div class="legend" id="legend"></div></section>
 <div class="grid2">
-<section class="card list"><div class="list-head"><h3>Sessions<span class="n" id="count"></span></h3><label class="search">${SEARCH_ICON}<input id="q" type="search" placeholder="Search sessions" aria-label="Search sessions"></label></div>
-<div class="table-wrap"><table><thead><tr><th>Session</th><th class="r">Agent time</th><th class="r">Cost</th><th class="r">Tokens</th><th class="r">Turns</th><th>Tests</th></tr></thead><tbody id="rows"></tbody></table></div></section>
-<section class="card heat"><h3>Activity</h3><div class="sub">Agent time per day, last 12 weeks</div><svg id="heat" role="img" aria-label="Agent time per day, last 12 weeks"></svg>
-<div class="heroes"><div><div class="hero-label"><i style="color:#5fe08a">✦</i>Active days</div><div class="hero-value num" id="h-active"></div><div class="hero-sub" id="h-active-sub"></div></div>
-<div><div class="hero-label"><i style="color:#ffd166">◆</i>Streak</div><div class="hero-value num" id="h-streak"></div><div class="hero-sub" id="h-streak-sub"></div></div></div><div id="facts"></div></section>
+<section class="card list"><div class="list-head"><h3>会话<span class="n" id="count"></span></h3><label class="search">${SEARCH_ICON}<input id="q" type="search" placeholder="搜索会话" aria-label="搜索会话"></label></div>
+<div class="table-wrap"><table><thead><tr><th>会话</th><th class="r">耗时</th><th class="r">费用</th><th class="r">Token</th><th class="r">轮数</th><th>测试</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="card heat"><h3>活动</h3><div class="sub">近 12 周的每日耗时</div><svg id="heat" role="img" aria-label="近 12 周的每日耗时"></svg>
+<div class="heroes"><div><div class="hero-label"><i style="color:#5fe08a">✦</i>活跃天数</div><div class="hero-value num" id="h-active"></div><div class="hero-sub" id="h-active-sub"></div></div>
+<div><div class="hero-label"><i style="color:#ffd166">◆</i>连续天数</div><div class="hero-value num" id="h-streak"></div><div class="hero-sub" id="h-streak-sub"></div></div></div><div id="facts"></div></section>
 </div>
-<footer>Measured by ponytail's band in Claude Code. Cost is the API-priced cost Claude Code reports (/cost), not a bill. Nothing here is estimated.</footer>
+<footer>由 ponytail 的 band 在 Claude Code 中记录。费用是 Claude Code 报告的 API 计价成本（/cost），不是账单。所有数字均为实测，不做估算。</footer>
 </main></div>
-<dialog id="share-dialog"><div class="dlg-head"><b>Share card</b><div class="dlg-actions"><button type="button" class="btn" id="save-png">Save PNG</button><button type="button" class="btn" id="save-svg">Save SVG</button><button type="button" class="btn" id="share-close">Close</button></div></div><div class="dlg-body">${CARD}</div></dialog>
+<dialog id="share-dialog"><div class="dlg-head"><b>分享卡片</b><div class="dlg-actions"><button type="button" class="btn" id="save-png">保存 PNG</button><button type="button" class="btn" id="save-svg">保存 SVG</button><button type="button" class="btn" id="share-close">关闭</button></div></div><div class="dlg-body">${CARD}</div></dialog>
 <script type="application/json" id="board-data">${json({ now, tasks })}</script>
 <script>${APP}</script></body></html>`
 }

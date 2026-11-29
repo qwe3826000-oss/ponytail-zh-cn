@@ -1,6 +1,6 @@
 {
   "name": "ponytail",
-  "version": "5.3.3-zh.1",
+  "version": "5.3.3-zh.2",
   "description": "偷懒的资深开发者模式。强制采用实际能工作的最简单、最短的方案：YAGNI、标准库优先、不加没人要求的抽象。",
   "contextFileName": "AGENTS.md"
 }

@@ -1,6 +1,6 @@
 {
   "name": "@dietrichgebert/ponytail",
-  "version": "5.3.3-zh.1",
+  "version": "5.3.3-zh.2",
   "description": "给 AI agent 用的偷懒资深开发者模式。最好的代码是永远不写的代码。",
   "keywords": ["opencode-plugin", "opencode", "ponytail", "pi-package", "pi", "skills", "qoder"],
   "license": "MIT",

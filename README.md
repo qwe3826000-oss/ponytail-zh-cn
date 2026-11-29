@@ -1,6 +1,6 @@
 # Ponytail 中文版（非官方汉化）
 
-> 本仓库是 [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) v5.3.3 的**非官方中文翻译版**，插件版本号 `5.3.3-zh.1`。英文原文见 [README.en.md](README.en.md)，上游完整中文说明见 [i18n/README.zh-CN.md](i18n/README.zh-CN.md)。
+> 本仓库是 [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) v5.3.3 的**非官方中文翻译版**，插件版本号 `5.3.3-zh.2`。英文原文见 [README.en.md](README.en.md)，上游完整中文说明见 [i18n/README.zh-CN.md](i18n/README.zh-CN.md)。
 
 ## 项目简介
 
@@ -36,7 +36,7 @@ Ponytail 是一个"偷懒的资深开发者"模式：最好的代码是永远不
 ### Claude Code（推荐）
 
 ```bash
-claude plugin marketplace add <你的GitHub账号>/ponytail-zh-cn
+claude plugin marketplace add qwe3826000-oss/ponytail-zh-cn
 claude plugin install ponytail@ponytail
 ```
 
@@ -45,7 +45,7 @@ claude plugin install ponytail@ponytail
 ### 本地目录安装
 
 ```bash
-git clone https://github.com/<你的GitHub账号>/ponytail-zh-cn.git
+git clone https://github.com/qwe3826000-oss/ponytail-zh-cn.git
 claude plugin marketplace add ./ponytail-zh-cn
 claude plugin install ponytail@ponytail
 ```
@@ -86,7 +86,7 @@ ponytail-zh-cn/
 ├── AGENTS.md                # 给通用 agent 的规则正文（中文）
 ├── README.md / README.en.md # 中文说明 / 上游英文说明
 ├── LICENSE                  # MIT
-├── package.json             # 版本与 npm 元数据（5.3.3-zh.1）
+├── package.json             # 版本与 npm 元数据（5.3.3-zh.2）
 └── tests/                   # 上游测试，已同步中文化断言
 ```
 
@@ -120,6 +120,8 @@ ponytail-zh-cn/
 ## 注意事项
 
 - **非官方项目**：与原作者无关，翻译由本仓库维护；上游更新不会自动同步，翻译需手动重放。
+- **生效时机**：安装或更新插件后，需新开 Claude Code 会话；在 VS Code 中使用时需重启插件宿主或整个窗口，才会加载新版本。
+- **终端面板限制**：band 状态条只在终端和桌面 App 的聊天界面显示，VS Code 的聊天面板不显示（宿主限制，不是插件配置问题）。历史数据仍可通过 `/ponytail-gain` 或本机 `board.html` 看板查看。
 - **上游文件保留**：`.github/FUNDING.yml`、徽章、benchmarks 等仍属上游内容；`LICENSE` 与作者署名保持原样（MIT 要求）。
 - **测试路径要求**：`tests/cursor-hooks.test.js` 的安装器用例会拒绝在含非 ASCII 字符的路径下运行。从中文路径克隆后跑测试会看到 5 个相关用例主动跳过/失败，请复制到纯 ASCII 路径再测。
 - **Token 开销**：中文注入正文比英文多占约 20%–40% 的 token，每次会话的固定开销会略高。
