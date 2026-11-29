@@ -194,7 +194,7 @@ describe('metrics', () => {
     expect(md).toContain('| Cost | $3.10 · last turn $0.42 · ⌀ $0.52 / turn |')
     expect(md).toContain('| Agent time | 26m 0s · ⌀ 4m 20s / turn |')
     expect(md).toContain('| Tokens | 1.2M (input 5k, output 85k, cache read 1.1M, cache write 10k) |')
-    expect(md).toContain('| Tests | 14 项通过 |')
+    expect(md).toContain('| Tests | 14 passed |')
   })
 
   test('the CSV keeps one row per task and replaces it on every turn', () => {

@@ -194,7 +194,7 @@ export const clockAt = (ms: number) => {
 }
 
 export const testsLabel = (t: Band['tests']) =>
-  t.state === 'pass' ? `${t.passed ?? ''} 项通过`.trim() : t.state === 'fail' ? `${t.failed ?? ''} 项失败`.trim() : t.state === 'stale' ? '已过期' : '未运行'
+  t.state === 'pass' ? `${t.passed ?? ''} passed`.trim() : t.state === 'fail' ? `${t.failed ?? ''} failed`.trim() : t.state === 'stale' ? 'stale' : 'not run'
 
 // Claude Code writes the session's sidebar name into its transcript on every rename.
 export const TITLE_RECORD = '"type":"custom-title"'

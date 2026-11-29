@@ -350,9 +350,13 @@ const APP = `(function () {
     })
   }
 
+  // The ledger keeps English test states; only the page shows them in Chinese.
+  function testText(s) {
+    return s ? s.replace(/^(\d+) passed$/, '$1 项通过').replace(/^(\d+) failed$/, '$1 项失败').replace(/^stale$/, '已过期').replace(/^not run$/, '未运行') : '未运行'
+  }
   function pill(text) {
-    var kind = /通过|passed/.test(text) ? 'ok' : /失败|failed/.test(text) ? 'bad' : /已过期|stale/.test(text) ? 'warn' : ''
-    var p = h('span', 'pill ' + kind); p.append(h('i'), document.createTextNode(text || '未运行')); return p
+    var kind = /passed/.test(text) ? 'ok' : /failed/.test(text) ? 'bad' : /stale/.test(text) ? 'warn' : ''
+    var p = h('span', 'pill ' + kind); p.append(h('i'), document.createTextNode(testText(text))); return p
   }
 
   function table() {
