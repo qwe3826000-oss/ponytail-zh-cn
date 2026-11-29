@@ -1,0 +1,16 @@
+{
+  "name": "ponytail",
+  "description": "偷懒的资深开发者模式。强制采用实际能工作的最简单、最短的方案：YAGNI、标准库优先、不加没人要求的抽象。",
+  "author": {
+    "name": "Dietrich Gebert",
+    "url": "https://github.com/DietrichGebert"
+  },
+  "homepage": "https://github.com/DietrichGebert/ponytail",
+  "license": "MIT",
+  "interface": {
+    "displayName": "Ponytail",
+    "shortDescription": "偷懒的资深开发者模式：YAGNI、标准库优先、能工作的最少代码。"
+  },
+  "skills": "./skills/",
+  "systemPromptPath": "./AGENTS.md"
+}

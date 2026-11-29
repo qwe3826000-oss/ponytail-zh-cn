@@ -1,0 +1,20 @@
+{
+  "name": "ponytail",
+  "description": "给 AI agent 用的偷懒资深开发者模式。最好的代码是永远不写的代码。",
+  "owner": {
+    "name": "Dietrich Gebert",
+    "url": "https://github.com/DietrichGebert"
+  },
+  "plugins": [
+    {
+      "name": "ponytail",
+      "description": "强制采用最省事的可行方案。YAGNI、标准库优先、能用一行不用五十行。",
+      "source": "./",
+      "category": "productivity",
+      "tags": ["yagni", "minimalism", "code-review", "productivity"],
+      "commands": "commands/",
+      "skills": "skills/",
+      "hooks": "hooks/copilot-hooks.json"
+    }
+  ]
+}

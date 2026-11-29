@@ -1,0 +1,40 @@
+{
+  "name": "ponytail",
+  "version": "5.3.3-zh.1",
+  "description": "偷懒的资深开发者模式。强制采用实际能工作的最简单、最短的方案：YAGNI、标准库优先、不加没人要求的抽象。",
+  "author": {
+    "name": "Dietrich Gebert",
+    "url": "https://github.com/DietrichGebert"
+  },
+  "hooks": [
+    "./hooks/claude-codex-hooks.json",
+    "./hooks/claude-band.json"
+  ],
+  "types": "./hooks/band/types.d.ts",
+  "userConfig": {
+    "ledger": {
+      "type": "boolean",
+      "title": "任务面板",
+      "description": "每轮结束后，把本任务的一行记录（成本、轮数、agent 时间、token、复用、测试）写到 ~/.config/ponytail/band/<project>.csv，供面板使用。",
+      "default": true
+    },
+    "webhookUrl": {
+      "type": "string",
+      "title": "Webhook 地址",
+      "description": "可选：每轮结束后把本任务的一行记录以 JSON 发到这个 https 地址（团队面板、n8n、表格脚本）。留空：不会有任何数据离开本机。",
+      "default": ""
+    },
+    "webhookToken": {
+      "type": "string",
+      "title": "Webhook token",
+      "sensitive": true,
+      "description": "可选：作为 Bearer token 发给 webhook。保存在系统钥匙串里，不会写进配置文件或仓库。"
+    },
+    "sendNames": {
+      "type": "boolean",
+      "title": "发送任务名称",
+      "default": true,
+      "description": "把每个任务的名称（Claude Code 侧边栏里的名字，或它的第一个提示）发给 webhook。关闭：面板显示任务时不带名称。"
+    }
+  }
+}
