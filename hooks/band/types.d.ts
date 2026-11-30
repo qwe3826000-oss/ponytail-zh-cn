@@ -17,6 +17,9 @@ export type Band = {
   cnyPeak: number
   cnyOffPeak: number
   cnyTurnCosts: number[]
+  // 本轮尚未结算的预估费用，turn.complete 时清零并由精确值替换。
+  liveCny: number
+  livePeak: boolean
   tokens: Tokens
   busyMs: number
   // 本轮任务开始时间；答完后清空。
