@@ -31,6 +31,7 @@ import {
   percent,
   resume,
   roundMs,
+  roundUsage,
   snapshot,
   testCounts,
   sessionTitle,
@@ -55,6 +56,8 @@ const EMPTY: Band = {
   cnyPeak: 0,
   cnyOffPeak: 0,
   cnyTurnCosts: [],
+  liveCny: 0,
+  livePeak: false,
   tokens: NO_TOKENS,
   busyMs: 0,
   name: '',
@@ -76,6 +79,8 @@ const TASK = {
   cnyPeak: 0,
   cnyOffPeak: 0,
   cnyTurnCosts: [] as number[],
+  liveCny: 0,
+  livePeak: false,
   tokens: NO_TOKENS,
   busyMs: 0,
   roundStart: undefined,
@@ -126,6 +131,19 @@ const startRoundTicker = ($: EngineInterface) => {
 const stopRoundTicker = () => {
   roundTicker?.cancel()
   roundTicker = undefined
+}
+
+// 任务执行中每 5 秒算一次本轮已用 token 的预估费用，turn.complete 再精确结算。
+const COST_POLL_MS = 5000
+let costTicker: Timer | undefined
+let polling = false
+
+const startCostTicker = ($: EngineInterface) => {
+  costTicker ??= $.clock.every(COST_POLL_MS, () => pollCost($))
+}
+const stopCostTicker = () => {
+  costTicker?.cancel()
+  costTicker = undefined
 }
 
 const union = (a: string[], b: string[]) => [...new Set([...a, ...b])]
@@ -193,6 +211,33 @@ async function findTranscript($: EngineInterface, session: string): Promise<stri
     if (await exists(file)) return file
   }
   return ''
+}
+
+// 本轮进行中：从转录累计本轮 token，按当前峰谷价显示预估费用；结束后由 turn.complete 的精确值替换。
+// shortcut: 没有 grep 且转录超过 4 MiB 时拿不到实时费用（$.fs.read 有上限），最终结算不受影响。
+async function pollCost($: EngineInterface) {
+  if (polling) return
+  polling = true
+  try {
+    const b = await load($)
+    if (b.roundStart === undefined) return
+    const transcript =
+      b.transcript !== '' && (await $.fs.exists(b.transcript).catch(() => false))
+        ? b.transcript
+        : (await $.session.info().catch(() => undefined))?.transcriptPath ?? ''
+    if (transcript === '') return
+    const grep = await $.process.run(['grep', '-F', '"usage"', transcript]).catch(() => undefined)
+    const text = grep !== undefined && grep.exitCode <= 1 ? grep.stdout : await $.fs.read(transcript).catch(() => '')
+    const used = roundUsage(text, b.roundStart)
+    if (used === undefined) return
+    const peak = isDeepSeekPeak(await $.clock.now())
+    const liveCny = deepseekCost(used.tokens, used.model || b.model, peak)
+    // A slow poll may land after the round ended or a new one began: only write its own round's estimate.
+    await update($, band, x => (x.roundStart === b.roundStart ? { ...x, liveCny, livePeak: peak } : x))
+    $.ui.invalidate('ui.render')
+  } finally {
+    polling = false
+  }
 }
 
 // Where the task ledgers and the board live.
@@ -264,7 +309,7 @@ async function start($: EngineInterface): Promise<Map<string, string>> {
   await update($, band, b => resume({
     ...EMPTY,
     ...b,
-    ...(b.session === session ? {} : { cnySpent: 0, cnyPeak: 0, cnyOffPeak: 0, cnyTurnCosts: [], roundStart: undefined, lastRoundMs: undefined, prevRoundMs: undefined }),
+    ...(b.session === session ? {} : { cnySpent: 0, cnyPeak: 0, cnyOffPeak: 0, cnyTurnCosts: [], liveCny: 0, livePeak: false, roundStart: undefined, lastRoundMs: undefined, prevRoundMs: undefined }),
     level,
     project,
     session,
@@ -281,6 +326,7 @@ export const register: Register = (on, options) => {
     ticker?.cancel()
     ticker = undefined
     stopRoundTicker()
+    stopCostTicker()
     known = await start($)
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -300,6 +346,7 @@ export const register: Register = (on, options) => {
 
   // /clear starts a new task: the counters start over, the cost baseline stays.
   on('session.end', async ($, e, next) => {
+    stopCostTicker()
     if (e.reason === 'clear') {
       await update($, band, b => ({ ...EMPTY, ...b, ...TASK }))
       stopRoundTicker()
@@ -318,8 +365,11 @@ export const register: Register = (on, options) => {
         // A new instruction starts a new round: the one just finished becomes 上轮, and this one counts from zero.
         prevRoundMs: b.lastRoundMs,
         roundStart: now,
+        liveCny: 0,
+        livePeak: false,
       }))
       startRoundTicker($)
+      startCostTicker($)
     }
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -438,10 +488,14 @@ export const register: Register = (on, options) => {
         model: model || b.model,
         removed: stillRemoved,
         openCallers: open,
+        // The exact settlement replaces the running estimate.
+        liveCny: 0,
+        livePeak: false,
       }
     })
     await record($, b, options).catch(() => $.ui.status('ponytail band：无法写入任务账本'))
     stopRoundTicker()
+    stopCostTicker()
 
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -455,9 +509,14 @@ export const register: Register = (on, options) => {
     if (ticker !== undefined) return below
 
     let b = await load($)
-    // Recover the ticker after a reload mid-round, and never leave it running once the round is done.
-    if (b.roundStart !== undefined) startRoundTicker($)
-    else stopRoundTicker()
+    // Recover the tickers after a reload mid-round, and never leave them running once the round is done.
+    if (b.roundStart !== undefined) {
+      startRoundTicker($)
+      startCostTicker($)
+    } else {
+      stopRoundTicker()
+      stopCostTicker()
+    }
     const now = await $.clock.now()
     // 旧状态没有人民币字段：用已累计 token 补算一次（按当前时段，跨峰谷的历史会有误差）。
     if (b.cnySpent === 0 && b.cnyTurnCosts.length === 0 && totalTokens(b.tokens) > 0) {
@@ -468,6 +527,8 @@ export const register: Register = (on, options) => {
     }
     const reuse = percent(b.reused.length, b.created.length)
     const cnyLast = b.cnyTurnCosts[b.cnyTurnCosts.length - 1]
+    // 本轮还没结算时，把定时估出的费用并进总额显示。
+    const totalCny = b.cnySpent + b.liveCny
 
     const details = () => openPane($).catch(() => undefined)
 
@@ -493,7 +554,7 @@ export const register: Register = (on, options) => {
         <Button key="level" plain onPress={details}>
           <Text color={b.level === 'off' ? 'inactive' : 'suggestion'}>●</Text> {LEVEL_NAMES[b.level] ?? b.level}
         </Button>
-        <Text>¥{b.cnySpent.toFixed(3)}</Text>
+        <Text>¥{totalCny.toFixed(3)}</Text>
         {cnyLast !== undefined && <Text dimColor>上轮 ¥{cnyLast.toFixed(3)}</Text>}
         <Text dimColor>{hms(roundMs(b, now))}</Text>
         {b.prevRoundMs !== undefined && <Text dimColor>上轮用时 {elapsed(b.prevRoundMs)}</Text>}
@@ -518,6 +579,9 @@ export const register: Register = (on, options) => {
     const startedAt = (await $.session.usage().catch(() => undefined))?.startedAt ?? now
     const reuse = percent(b.reused.length, b.created.length)
     const hasOpen = b.openCallers.length > 0
+    const totalCny = b.cnySpent + b.liveCny
+    const peakCny = b.cnyPeak + (b.livePeak ? b.liveCny : 0)
+    const offPeakCny = b.cnyOffPeak + (b.livePeak ? 0 : b.liveCny)
 
     const setLevel = async (level: string) => {
       await update($, band, x => ({ ...x, level }))
@@ -533,7 +597,7 @@ export const register: Register = (on, options) => {
 
     // Only columns that say something; callers and tests appear once there is something to report.
     const cols: Col[] = [
-      { key: 'cost', label: '费用', value: `¥${b.cnySpent.toFixed(3)}`, sub: `高峰 ¥${b.cnyPeak.toFixed(3)} · 空闲 ¥${b.cnyOffPeak.toFixed(3)}` },
+      { key: 'cost', label: '费用（估）', value: `¥${totalCny.toFixed(3)}`, sub: `DeepSeek 估价 · 高峰 ¥${peakCny.toFixed(3)} · 空闲 ¥${offPeakCny.toFixed(3)}` },
       { key: 'tokens', label: 'Tokens', value: fmtTokens(totalTokens(b.tokens)), sub: `${b.turns} 轮` },
       { key: 'time', label: '本轮用时', value: hms(roundMs(b, now)), sub: b.roundStart !== undefined ? `开始 ${clockAt(b.roundStart)}` : b.lastRoundMs !== undefined ? '本轮已完成' : '' },
     ]

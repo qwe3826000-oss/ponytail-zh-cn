@@ -136,7 +136,7 @@ export function metricsSvg(cols: Col[], turnCosts: number[], width = 720): strin
 
 export const NO_TOKENS: Tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
 
-type Usage = { input_tokens: number; output_tokens: number; cache_read_input_tokens: number; cache_creation_input_tokens: number }
+export type Usage = { input_tokens: number; output_tokens: number; cache_read_input_tokens: number; cache_creation_input_tokens: number }
 
 export const addTokens = (t: Tokens, u: Usage): Tokens => ({
   input: t.input + u.input_tokens,
@@ -168,6 +168,39 @@ export function deepseekCost(u: Usage, model: string, peak: boolean): number {
   const cny = (u.cache_read_input_tokens * rate.hit + miss * rate.miss + u.output_tokens * rate.out) / 1e6
   // 微元取整：去掉浮点尾差，面板精度远低于此。
   return Math.round((peak ? cny * 2 : cny) * 1e6) / 1e6
+}
+
+type Row = { type?: unknown; isSidechain?: unknown; timestamp?: unknown; message?: { id?: unknown; model?: unknown; usage?: Usage } }
+
+// 转录里本轮（roundStart 之后）主对话 assistant 消息的 token 合计；与 turn.complete 的 usage 同源。
+// 同一 message.id 的多行只取最后一行（引擎也这么去重）；sidechain（子代理）不计，子代理费用在它自己的 turn.complete 里累加。
+export function roundUsage(text: string, roundStart: number): { tokens: Usage; model: string } | undefined {
+  const rows = new Map<string, Usage>()
+  let model = ''
+  let n = 0
+  for (const line of text.split('\n')) {
+    let row: Row
+    try {
+      row = JSON.parse(line) as Row
+    } catch {
+      continue
+    }
+    if (row?.type !== 'assistant' || row.isSidechain === true) continue
+    if (typeof row.timestamp !== 'string' || Date.parse(row.timestamp) < roundStart) continue
+    const m = row.message
+    if (!m?.usage) continue
+    rows.set(typeof m.id === 'string' ? m.id : `#${n++}`, m.usage)
+    if (typeof m.model === 'string') model = m.model
+  }
+  if (rows.size === 0) return undefined
+  const tokens: Usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
+  for (const u of rows.values()) {
+    tokens.input_tokens += u.input_tokens ?? 0
+    tokens.output_tokens += u.output_tokens ?? 0
+    tokens.cache_read_input_tokens += u.cache_read_input_tokens ?? 0
+    tokens.cache_creation_input_tokens += u.cache_creation_input_tokens ?? 0
+  }
+  return { tokens, model }
 }
 
 const two = (n: number) => String(n).padStart(2, '0')

@@ -1,4 +1,4 @@
-> **非官方中文翻译版**：基于上游 Ponytail 5.3.3 翻译，插件版本号 `5.3.3-zh.2`。安装：解压后执行 `claude plugin marketplace add <解压目录>`，再执行 `claude plugin install ponytail@ponytail`。原版及英文文档见 https://github.com/DietrichGebert/ponytail
+> **非官方中文翻译版**：基于上游 Ponytail 5.3.3 翻译，插件版本号 `5.3.3-zh.3`。安装：解压后执行 `claude plugin marketplace add <解压目录>`，再执行 `claude plugin install ponytail@ponytail`。原版及英文文档见 https://github.com/DietrichGebert/ponytail
 
 <p align="center">
   <picture>
